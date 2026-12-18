@@ -1,8 +1,6 @@
 #!/usr/bin/python3
 # 18/12/2026
 
-# DID: add a ".." link to navigate to the parent directory
-# DID: sort directories first, then files, both alphabetically
 # TODO: add icons for directories and different file types
 # TODO: display file size, extension, and last modified date
 # TODO: implement file uploads from the phone using POST requests
