@@ -47,8 +47,9 @@ def createHTML(path: Path) -> str:
                 {% else %}
                 <ul>
                 {% endif %}
+
                 {% for obj in objects %}
-                <li>{{ obj.name }}</li>
+                    <li>{{ obj.name }}</li>
                 {% endfor %}
 
                 {% if list_type == "ol" %}
@@ -59,13 +60,13 @@ def createHTML(path: Path) -> str:
             </body>
         </html>
     """)
-    title = "Test titolo"
+    title = "Test"
     list_type = "ol"
     objects = path.iterdir()
     return template.render(
         title=title,
         list_type=list_type,
-        objects=objects
+        objects=objects,
     )
     html = "<html>"
     head = "<head></head>"
