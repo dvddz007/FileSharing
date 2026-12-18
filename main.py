@@ -1,17 +1,17 @@
 #!/usr/bin/python3
-# 17/12/2026
+# 18/12/2026
 
 
-# TODO: use jinja2
-
+# TODO: distinguish files and folders
+# TODO: downloading implementation
 
 # python -m http.server 8000
 # http://192.168.1.8:8000/
 
 
 from http.server import HTTPServer, BaseHTTPRequestHandler
-from pathlib import Path, PurePath
-#from dominate.tags import ul, ol, li
+from pathlib import Path
+import jinja2
 #from keyboard import is_pressed
 
 
@@ -19,44 +19,34 @@ HOST = "192.168.1.8"
 PORT = 8000
 #INDEX_PATH = "FileSharing/Webpage/index.html"
 SERVER_PATH = "/mnt/shared/Condivisi/Server/"
-
-
-def getIndex(src: str) -> str:
-    """
-        Returns the text content of a webpage.
-
-        Default encoding: utf-8
-        
-        Does not handle the encoding (for now). 
-    """
-    html = open(src)
-    return html.read()
+ROOT = Path(SERVER_PATH).resolve() # makes the path abolute
 
 
 def createHTML(path: Path) -> str:
     """
-        Creates a HTML document string and adds path directories
+        Creates a HTML document string and adds path directories.
     """
-    html = "<html>"
-    head = "<head></head>"
-    body = "<body>"
-    str_path = str(path)
-    print(str_path)
-    if str_path.split("/")[-1] == "Server":
-        body += "<h1>Index</h1>"
-    else:
-        body += f"<h1>{str_path.split("/")[-1]}'s content</h1>"
-    body += "<ul>"
-    directories = [path for path in path.iterdir()]
-    for obj in directories:
-        obj = PurePath(obj).parts[-1]
-        body += "<li>" + str(obj) + "</li>"
-    body += "</ul>"
-    body += "</body>"
-    html += head + body
-    html += "</html>"
-    print(f"{html = }")
-    return html
+    env = jinja2.Environment(autoescape=True)
+    # autoescape avoids interpreting text as code and transforms it to special characters
+    template = env.from_string("""
+    <html>
+        <head></head>
+        <body>
+            <h1>Content of /{{ title }}</h1>
+            <ol>
+                {% for obj in objects %}
+                    <li>{{ obj.name }}</li>
+                {% endfor %}
+            </ol>
+        </body>
+    </html>
+    """)
+    title = path.name
+    directories = path.iterdir()
+    return template.render(
+        title=title,
+        objects=directories
+    )
 
 
 class Server(BaseHTTPRequestHandler):
@@ -68,12 +58,18 @@ class Server(BaseHTTPRequestHandler):
 
     # defining the BaseHTTPRequestHandler GET method
     def do_GET(self) -> None:
-        print(f"{self.path = }")
         if self.path == "/":
-            path = Path(SERVER_PATH)
+            path = ROOT
         else:
-            path = Path(SERVER_PATH + self.path)
+            path = (ROOT / self.path.lstrip("/")).resolve()
 
+        # rejects paths that are outside of ROOT folder, such as ROOT/../../
+        if not path.is_relative_to(ROOT):
+            self.send_response(403)
+            self.end_headers()
+            return
+        
+        print(f"{path = }")
         if not path.exists():
             self.send_response(404)
             self.send_header("Content-type", "text/html; charset=utf-8")
@@ -98,9 +94,6 @@ def main() -> int:
     #SERVER.server_close()
     #print("Server ended.")
     return 0
-
-
-serverPath = Path(SERVER_PATH)
 
 
 if __name__ == "__main__":
